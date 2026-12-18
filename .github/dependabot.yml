@@ -1,0 +1,22 @@
+# Dependabot config for flying-nimbus (Go module + GitHub Actions workflows).
+version: 2
+updates:
+  # Go module dependencies (go.mod / go.sum at the repo root).
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      go-deps:
+        update-types: [minor, patch]
+
+  # Actions referenced by workflows under .github/workflows/.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        update-types: [minor, patch]

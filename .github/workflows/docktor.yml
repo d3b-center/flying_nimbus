@@ -1,0 +1,52 @@
+name: Docktor Maintenance
+
+# Runs weekly on a schedule and on demand (Actions tab > Docktor Maintenance > Run workflow).
+# Once the action is stable: switch to d3b-center/docktor@v1.
+on:
+  schedule:
+    # Mondays at 10:00 UTC (05:00 EST / 06:00 EDT)
+    - cron: "0 10 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: docktor-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  docktor:
+    name: Docktor Check-up 
+    runs-on: ${{ matrix.account }}-linux-large
+    strategy:
+      fail-fast: false
+      matrix:
+        account: [chopd3bprd]
+        region: [us-east-1]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: GitHub Auth 
+        uses: mobiledevops/secret-to-file-action@v1
+        with:
+            base64-encoded-secret: "${{ secrets.D3B_JENKINS_ID_RSA }}"
+            filename: "id_rsa"
+            is-executable: false 
+            working-directory: "/home/ec2-user/.ssh"
+      - name: Github Auth 
+        run: |
+          chmod 400 /home/ec2-user/.ssh/id_rsa
+          ssh-keyscan -t rsa github.com > ~/.ssh/known_hosts
+          ls -altr /home/ec2-user/.ssh/id_rsa
+          openssl pkey -in /home/ec2-user/.ssh/id_rsa -noout
+
+      - name: Run Docktor Deps 
+        uses: d3b-center/docktor@feature/gha-action
+        with:
+          command: deps 
+          args: "--upgrade --major"
+        env:
+          DOCKTOR_PROVIDER: bedrock     # credentials from the runner's instance role
+          AWS_REGION: ${{ matrix.region }}
